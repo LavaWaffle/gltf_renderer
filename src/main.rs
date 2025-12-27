@@ -57,7 +57,7 @@ fn draw_triangle(
     let v2_screen_space = clip_to_screen_space(&v2_clip_space.0.xy(), &screen_size);
 
     let min = v0_screen_space.min(v1_screen_space.min(v2_screen_space)).max(Vec2::ZERO);
-    let max = v0_screen_space.max(v1_screen_space.max(v2_screen_space)).min(screen_size);
+    let max = (v0_screen_space.max(v1_screen_space.max(v2_screen_space)) + 1.0).min(screen_size);
 
     for x in (min.x as usize)..(max.x as usize) {
         for y in (min.y as usize)..(max.y as usize) {
