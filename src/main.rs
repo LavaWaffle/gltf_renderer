@@ -1,5 +1,5 @@
 mod window;
-use window::Window;
+use window::{Window, FrameBuffer};
 
 use glam::*;
 
@@ -12,6 +12,14 @@ static POINTS: &[Vec2] = &[
     Vec2::new(0.3, 0.3),
     Vec2::new(0.7, 0.3),
     Vec2::new(0.5, 0.7),
+
+    Vec2::new(0.1, 0.3),
+    Vec2::new(0.5, 0.1),
+    Vec2::new(0.2, 0.6),
+
+    Vec2::new(0.5, 0.7),
+    Vec2::new(0.9, 0.7),
+    Vec2::new(0.5, 0.9),
 ];
 
 // Use dot product to check internal area between vectors
@@ -32,6 +40,22 @@ fn inside_triangle(a: &Vec2, b: &Vec2, c: &Vec2, p: &Vec2) -> bool {
     return overlap;
 }
 
+fn draw_triangle(framebuffer: &mut FrameBuffer, a: &Vec2, b: &Vec2, c: &Vec2, color: u32) {
+    let width = framebuffer.width();
+    let height = framebuffer.height();
+
+    let min = a.min(b.min(*c)).max(Vec2::ZERO) * Vec2::new(width as f32, height as f32);
+    let max = a.max(b.max(*c)).min(Vec2::ONE) * Vec2::new(width as f32, height as f32);
+
+    for x in (min.x as usize)..(max.x as usize) {
+        for y in (min.y as usize)..(max.y as usize) {
+            let p = Vec2::new(x as f32 / width as f32, y as f32 / height as f32);
+            if inside_triangle(a, b, c, &p) {
+                framebuffer.set_pixel(x,y, color);
+            } 
+        }
+    }
+}
 
 fn main() {
     let mut window = Window::new("Graphcs from scratch", 512, 512);
@@ -39,17 +63,7 @@ fn main() {
     while !window.should_close() {
         let framebuffer = window.framebuffer();
 
-        for x in 0..framebuffer.width() {
-            for y in 0..framebuffer.height() {
-                let p = Vec2::new(x as f32 / framebuffer.width() as f32, y as f32 / framebuffer.height() as f32);
-                if inside_triangle(&POINTS[0], &POINTS[1], &POINTS[2], &p) {
-                    framebuffer.set_pixel(x,y, from_u8_rgb(50, 100, 50));
-                } else {
-                    framebuffer.set_pixel(x,y, from_u8_rgb(0, 0, 0));
-
-                }
-            }
-        }
+        draw_triangle(framebuffer, &POINTS[0], &POINTS[1], &POINTS[2], from_u8_rgb(200, 150, 100));
 
         window.display();
     }
