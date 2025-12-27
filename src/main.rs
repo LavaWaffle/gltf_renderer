@@ -1,5 +1,7 @@
 mod window;
 use window::{Window, FrameBuffer};
+mod model;
+use model::*;
 
 use glam::*;
 
@@ -59,6 +61,8 @@ fn draw_triangle(framebuffer: &mut FrameBuffer, a: &Vec2, b: &Vec2, c: &Vec2, co
 
 fn main() {
     let mut window = Window::new("Graphcs from scratch", 512, 512);
+
+    let model = load_moel("assets/DamagedHelmet/DamagedHelmet.gltf");
 
     while !window.should_close() {
         let framebuffer = window.framebuffer();
