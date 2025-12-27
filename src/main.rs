@@ -43,8 +43,10 @@ fn clip_to_screen_space(clip_space: &Vec2, screen_size: &Vec2) -> Vec2 {
 
 fn draw_triangle(
     framebuffer: &mut FrameBuffer, 
+    depthbuffer: &mut FrameBuffer,
     v0: &Vertex, v1: &Vertex, v2: &Vertex, 
     mvp: &Mat4,
+    inv_trans_model_matrix: &Mat4,
     color: u32
 ) {
     let v0_clip_space = project(&v0.position, mvp);
@@ -68,9 +70,34 @@ fn draw_triangle(
             let a2 = edge_function(&v0_screen_space, &v1_screen_space, &p);
             let inside = a0 > 0.0 && a1 > 0.0 && a2 > 0.0;
 
-
             if inside {
-                framebuffer.set_pixel(x,y, color);
+                let area_rep = 1.0 / edge_function(&v0_screen_space, &v1_screen_space, &v2_screen_space);
+                let bary_coords = Vec3::new(a0, a1, a2) * area_rep;
+
+                let z = 
+                    v0_clip_space.0.z * bary_coords.x + 
+                    v1_clip_space.0.z * bary_coords.y + 
+                    v2_clip_space.0.z * bary_coords.z;
+
+                let depth = depthbuffer.get_pixel_f32(x, y);
+                
+                if z < depth {
+                    depthbuffer.set_pixel_f32(x,y,z);
+
+                    let n0 = *inv_trans_model_matrix * Vec4::from((v0.normal, 0.0));
+                    let n1 = *inv_trans_model_matrix * Vec4::from((v1.normal, 0.0));
+                    let n2 = *inv_trans_model_matrix * Vec4::from((v2.normal, 0.0));
+
+                    let normal = (
+                        n0 * v0_clip_space.1 * bary_coords.x + 
+                        n1 * v1_clip_space.1 * bary_coords.y +
+                        n2 * v2_clip_space.1 * bary_coords.z
+                    ).xyz().normalize();
+
+                    let normal_as_color = (normal * 0.5 + 0.5) * 255.99;
+
+                    framebuffer.set_pixel(x,y, from_u8_rgb(normal_as_color.x as u8,normal_as_color.y as u8,normal_as_color.z as u8));
+                }
             } 
         }
     }
@@ -78,8 +105,10 @@ fn draw_triangle(
 
 fn draw_model(
     framebuffer: &mut FrameBuffer,
+    depthbuffer: &mut FrameBuffer,
     model: &Model,
-    mvp: &Mat4
+    mvp: &Mat4,
+    inv_trans_model_matrix: &Mat4,
 ) {
     for mesh in &model.meshes {
         for i in 0..(mesh.indices.len() / 3) {
@@ -87,7 +116,7 @@ fn draw_model(
             let v1 = mesh.vertices[mesh.indices[i * 3 + 1] as usize];
             let v2 = mesh.vertices[mesh.indices[i * 3 + 2] as usize];
 
-            draw_triangle(framebuffer, &v0, &v1, &v2, mvp, from_u8_rgb(200, 100, 100));
+            draw_triangle(framebuffer, depthbuffer, &v0, &v1, &v2, mvp, inv_trans_model_matrix, from_u8_rgb(200, 100, 100));
 
         }
     }
@@ -95,6 +124,7 @@ fn draw_model(
 
 fn main() {
     let mut window = Window::new("Graphcs from scratch", 512, 512);
+    let mut depth_buffer = FrameBuffer::new(window.framebuffer().width(), window.framebuffer().height());
 
     let model = load_model("assets/DamagedHelmet/DamagedHelmet.gltf");
 
@@ -105,16 +135,22 @@ fn main() {
     while !window.should_close() {
         
         let framebuffer = window.framebuffer();
+
+        if framebuffer.width() != depth_buffer.width() || framebuffer.height() !=  depth_buffer.height() {
+            depth_buffer = FrameBuffer::new(framebuffer.width(), framebuffer.height());
+        }
         
         framebuffer.clear(from_u8_rgb(20, 20, 20));
-        
+        depth_buffer.clear(u32::MAX);
+
         let elapsed_time = timer.elapsed().unwrap().as_secs_f32();
         let model_matrix = Mat4::from_axis_angle(Vec3::new(0.0, 1.0, 0.0), elapsed_time);
         let view_matrix = Mat4::from_translation(Vec3::new(0.0,0.0,-3.5));
         let proj_matrix = Mat4::perspective_rh((60.0f32).to_radians(), 1.0, 0.01, 300.0);
         let mvp = proj_matrix * view_matrix * model_matrix;
+        let inv_trans_model_matrix = model_matrix.inverse().transpose();
 
-        draw_model(framebuffer, &model, &mvp);
+        draw_model(framebuffer, &mut depth_buffer, &model, &mvp, &inv_trans_model_matrix);
 
         window.display();
     }
