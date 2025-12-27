@@ -63,7 +63,15 @@ fn main() {
     while !window.should_close() {
         let framebuffer = window.framebuffer();
 
-        draw_triangle(framebuffer, &POINTS[0], &POINTS[1], &POINTS[2], from_u8_rgb(200, 150, 100));
+        framebuffer.clear(from_u8_rgb(20, 20, 20));
+
+        for i in 0..(POINTS.len()/3) {
+            draw_triangle(framebuffer, 
+                &POINTS[i*3 + 0], 
+                &POINTS[i*3 + 1], 
+                &POINTS[i*3 + 2], 
+                from_u8_rgb((i * 100 + 50) as u8, 100, 50));
+        }
 
         window.display();
     }
