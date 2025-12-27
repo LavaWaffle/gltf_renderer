@@ -24,4 +24,8 @@ impl Window {
     pub fn should_close(&self) -> bool {
         return !self.window.is_open();
     }
+
+    pub fn update(&mut self) {
+        self.window.update();
+    }
 }
