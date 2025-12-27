@@ -11,7 +11,7 @@ fn from_u8_rgb(r: u8, g: u8, b: u8) -> u32 {
 static POINTS: &[Vec2] = &[
     Vec2::new(0.3, 0.3),
     Vec2::new(0.7, 0.3),
-    Vec2::new(0.5, 0.7)
+    Vec2::new(0.5, 0.7),
 ];
 
 // Use dot product to check internal area between vectors

@@ -43,6 +43,11 @@ impl Window {
             self.framebuffer.width,
             self.framebuffer.height
         ).expect("Failed to display frame buffer");
+
+        let (width, height) = self.window.get_size();
+        if width != self.framebuffer.width() || height != self.framebuffer.height() {
+            self.framebuffer = FrameBuffer::new(width, height);
+        }
     }
 }
 
